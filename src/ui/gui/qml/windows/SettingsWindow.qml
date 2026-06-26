@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import "../theme"
 import "../components"
 import "settings"
+import "../../../../fpi/qml" as Fpi
 
 AppWindow {
     id: root
@@ -16,6 +17,10 @@ AppWindow {
     title: "参数设置"
     visible: false
 
+    onClosing: {
+        if (settingsModel) settingsModel.reload()
+    }
+
     // Tab 配置
     readonly property var tabConfig: [
         { name: "系统选项", component: "SystemOptionsTab.qml" },
@@ -23,7 +28,8 @@ AppWindow {
         { name: "摄像头", component: "CameraTab.qml" },
         { name: "音频设备", component: "AudioDeviceTab.qml" },
         { name: "快捷键", component: "ShortcutsTab.qml" },
-        { name: "音乐", component: "MusicTab.qml" }
+        { name: "音乐", component: "MusicTab.qml" },
+        { name: "FPI 配置", component: "FpiOptionsTab.qml" }
     ]
 
     // 直接使用 ColumnLayout，不需要额外的 Rectangle 层
@@ -151,6 +157,9 @@ AppWindow {
 
                             // 音乐
                             MusicTab {}
+
+                            // FPI 配置
+                            Fpi.FpiOptionsTab {}
                         }
                     }
                 }

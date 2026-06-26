@@ -34,7 +34,8 @@ AppWindow {
                     }
                 }
                 onCloseClicked: {
-                    if (eventBridge) eventBridge.onQuitRequest()
+                    // FPI 小补丁：关闭主窗口时隐藏到托盘，真正退出仍使用托盘菜单。
+                    root.hide()
                 }
             }
 

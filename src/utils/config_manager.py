@@ -107,6 +107,31 @@ class ConfigManager:
                 "PIL": "WARNING",
             },
         },
+        # 聚光自定义配置
+        "FPI_OPTIONS": {
+            # MCP工具配置
+            "MCP_OPTIONS": {
+                # 联动软件API地址配置
+                "SOFT_API": {
+                    "BASE_URL": ["http://127.0.0.1:5001"],
+                    "FETCH_TIMEOUT_SECONDS": 2,  # 方法列表获取超时秒数
+                    "AUTO_REFRESH_ENABLED": True,  # 是否定时刷新动态MCP方法
+                    "AUTO_REFRESH_INTERVAL_MINUTES": 120,  # 定时刷新间隔，单位分钟
+                }
+            },
+            # 软件配置
+            "SOFT_OPTIONS": {
+                # 日志输出级别配置
+                "LOG_LEVEL": "INFO",  # 可选值: DEBUG, INFO, WARNING, ERROR, CRITICAL
+                # 智能音响模式：控制唤醒词交互结束后的行为
+                "SMART_SPEAKER_MODE": False,  # True: 智能音响模式(立即退出聆听), False: 默认模式(保持聆听)
+                "SECOND_MODEL_PROTOCOL": "openai_chat",
+                "SECOND_MODEL_BASE_URL": "",
+                "SECOND_MODEL_API_KEY": "",
+                "SECOND_MODEL_NAME": "",
+                "SECOND_MODEL_TIMEOUT_SECONDS": 2,  # 第二模型判定默认超时秒数
+            },
+        },
     }
 
     def __new__(cls):

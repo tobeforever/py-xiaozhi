@@ -124,6 +124,12 @@ class PluginCommands(Protocol):
         """
         ...
 
+    async def refresh_protocol_session(self) -> bool:
+        """
+        重建协议会话.
+        """
+        ...
+
     def spawn(self, coro: Awaitable[Any], name: str) -> Any:
         """
         创建异步任务.

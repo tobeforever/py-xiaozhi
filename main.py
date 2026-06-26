@@ -168,6 +168,8 @@ if __name__ == "__main__":
             try:
                 import qasync
                 from PySide6.QtWidgets import QApplication
+
+                from src.fpi.app_icon import apply_application_icon
             except ImportError as e:
                 logger.error(
                     "GUI 模式需要 PySide6 + qasync,但未安装。请运行:\n"
@@ -180,6 +182,7 @@ if __name__ == "__main__":
 
             qt_app = QApplication.instance() or QApplication(sys.argv)
             qt_app.setQuitOnLastWindowClosed(False)
+            apply_application_icon(qt_app)
 
             loop = qasync.QEventLoop(qt_app)
             asyncio.set_event_loop(loop)

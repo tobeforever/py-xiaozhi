@@ -13,6 +13,8 @@ from src.core.protocol_manager import ProtocolManager
 from src.core.resource_pool import ResourcePool
 from src.core.state_manager import StateManager
 from src.core.task_manager import TaskManager
+# FPI 智能音箱模式控制器，具体判断逻辑封装在 src.fpi，容器只负责接入生命周期。
+from src.fpi import SmartSpeakerController
 from src.logging import get_logger
 from src.plugins.manager import PluginManager
 from src.utils.config_manager import ConfigManager
@@ -92,6 +94,10 @@ class PluginCommandsAdapter:
 
     async def connect_protocol(self) -> bool:
         return await self._container.connect_protocol()
+
+    async def refresh_protocol_session(self) -> bool:
+        """请求容器重建协议会话，用于动态 MCP 工具变化后触发平台重新拉取工具列表。"""
+        return await self._container.refresh_protocol_session()
 
     def spawn(self, coro: Awaitable[Any], name: str) -> Any:
         return self._container.tasks.spawn(coro, name)
@@ -173,6 +179,8 @@ class ServiceContainer:
         self.tasks = TaskManager()
         self.plugins = PluginManager()
         self.resource_pool = ResourcePool()
+        # FPI 智能音箱控制器只持有配置和判定状态，避免把第二模型逻辑散落在容器流程里。
+        self.smart_speaker = SmartSpeakerController(self.config)
 
         # 适配器
         self._plugin_context: Optional[PluginContextAdapter] = None
@@ -295,6 +303,8 @@ class ServiceContainer:
         # 注意：INCOMING_AUDIO 走直连通道，不再通过 EventBus
         self.event_bus.on(Events.NETWORK_ERROR, self._on_network_error)
         self.event_bus.on(Events.DEVICE_STATE_CHANGED, self._on_device_state_changed)
+        # 配置页保存后重新加载 FPI 智能音箱配置，使开关和第二模型参数立即生效。
+        self.event_bus.on(Events.CONFIG_CHANGED, self._on_config_changed)
 
     def _register_cleanup_resources(self) -> None:
         """将所有模块的清理函数注册到资源池（先注册的后释放）."""
@@ -351,6 +361,11 @@ class ServiceContainer:
     async def _on_network_error(self, error_message: str = None) -> None:
         self.state.set_keep_listening(False)
 
+    async def _on_config_changed(self, _=None) -> None:
+        """配置变更后刷新主配置和 FPI 智能音箱运行参数。"""
+        self.config.reload_config()
+        self.smart_speaker.reload_config()
+
     async def _on_device_state_changed(self, data: dict) -> None:
         new_state = data.get("new_state")
         if new_state:
@@ -365,6 +380,8 @@ class ServiceContainer:
             logger.info(f"收到JSON消息: type={msg_type}")
 
             if msg_type == "tts":
+                # FPI 智能音箱模式需要完整 TTS 文本，供 stop 阶段交给第二模型判断是否继续对话。
+                self.smart_speaker.collect_tts_message(json_data)
                 state = json_data.get("state")
                 if state == "start":
                     await self._handle_tts_start()
@@ -386,6 +403,10 @@ class ServiceContainer:
             await self.state.set_device_state(DeviceState.SPEAKING)
 
     async def _handle_tts_stop(self) -> None:
+        # FPI 智能音箱模式优先接管 TTS 结束后的状态流转；关闭时保持主版本原有逻辑。
+        if await self.smart_speaker.handle_tts_stop(self.protocol, self.state):
+            return
+
         if self.state.keep_listening:
             try:
                 audio_plugin = self.plugins.get_plugin("audio")
@@ -414,13 +435,46 @@ class ServiceContainer:
             await self.plugins.notify_protocol_connected(self.protocol.protocol)
         return opened
 
+    async def refresh_protocol_session(self) -> bool:
+        """
+        空闲状态重建协议会话，使平台重新发现当前 MCP 工具列表。
+        """
+        # 平台只会在协议会话建立时重新请求 MCP 工具列表；运行中工具变化时通过空闲重连触发重发现。
+        if not self.state.is_idle():
+            logger.info("跳过协议会话重建：当前非空闲状态")
+            return False
+
+        # 通道未打开说明还没有平台会话，后续正常连接即可携带最新工具列表。
+        if not self.protocol.is_audio_channel_opened():
+            logger.info("协议通道未打开，下次连接平台时会携带最新 MCP 工具列表")
+            return False
+
+        # 断开后短暂等待，给底层连接释放和平台端会话结束留出时间。
+        logger.info("开始重建协议会话，触发平台重新请求 MCP 工具列表")
+        await self.protocol.disconnect()
+        await asyncio.sleep(0.2)
+
+        # 重新连接成功后通知插件，保持平台协议对象和插件侧状态一致。
+        opened = await self.protocol.connect()
+        if not opened:
+            logger.warning("协议会话重建失败")
+            return False
+
+        await self.plugins.notify_protocol_connected(self.protocol.protocol)
+        await self.state.set_device_state(DeviceState.IDLE)
+        logger.info("协议会话重建完成")
+        return True
+
     async def start_listening(self, mode: ListeningMode) -> None:
         ok = await self.connect_protocol()
         if not ok:
             return
 
         self.state.set_listening_mode(mode)
-        self.state.set_keep_listening(mode != ListeningMode.MANUAL)
+        # FPI 智能音箱模式关闭主版本的固定持续聆听，由第二模型在 TTS 结束后决定是否继续。
+        self.state.set_keep_listening(
+            mode != ListeningMode.MANUAL and not self.smart_speaker.enabled
+        )
         await self.protocol.send_start_listening(mode)
         await self.state.set_device_state(DeviceState.LISTENING)
 
@@ -459,7 +513,8 @@ class ServiceContainer:
             else ListeningMode.AUTO_STOP
         )
         self.state.set_listening_mode(mode)
-        self.state.set_keep_listening(True)
+        # 自动对话入口同样交给 FPI 智能音箱模式决定后续是否继续监听。
+        self.state.set_keep_listening(not self.smart_speaker.enabled)
 
         await self.protocol.send_start_listening(mode)
         await self.state.set_device_state(DeviceState.LISTENING)

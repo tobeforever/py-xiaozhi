@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="720" viewBox="0 0 1240 720">
+  <defs>
+    <style>
+      .title{font:700 26px "Microsoft YaHei",Arial,sans-serif;fill:#172033}
+      .lane{font:700 17px "Microsoft YaHei",Arial,sans-serif;fill:#334155}
+      .text{font:15px "Microsoft YaHei",Arial,sans-serif;fill:#172033}
+      .small{font:13px "Microsoft YaHei",Arial,sans-serif;fill:#475569}
+      .box{fill:#f8fafc;stroke:#94a3b8;stroke-width:1.5;rx:8}
+      .client{fill:#eef6ff;stroke:#2563eb;stroke-width:1.8;rx:8}
+      .platform{fill:#fefce8;stroke:#ca8a04;stroke-width:1.8;rx:8}
+      .fpi{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.8;rx:8}
+      .branch{fill:#fff7ed;stroke:#ea580c;stroke-width:1.8;rx:8}
+      .line{stroke:#cbd5e1;stroke-width:1}
+      .arrow{stroke:#334155;stroke-width:1.7;fill:none;marker-end:url(#arrow)}
+      .dash{stroke:#334155;stroke-width:1.7;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow)}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect width="1240" height="720" fill="#ffffff"/>
+  <text x="40" y="44" class="title">运行阶段：唤醒、流式对话、MCP 调用与智能音箱分支</text>
+  <text x="80" y="86" class="lane">py-xiaozhi 客户端</text>
+  <text x="508" y="86" class="lane">小智平台</text>
+  <text x="912" y="86" class="lane">FPI / 本地工具</text>
+  <line x1="430" y1="66" x2="430" y2="675" class="line"/>
+  <line x1="820" y1="66" x2="820" y2="675" class="line"/>
+  <rect x="70" y="115" width="280" height="70" class="client"/>
+  <text x="96" y="144" class="text">离线唤醒词或按钮触发</text>
+  <text x="96" y="168" class="small">IDLE -> 连接/聆听</text>
+  <rect x="470" y="115" width="280" height="70" class="platform"/>
+  <text x="496" y="144" class="text">WebSocket/MQTT 握手</text>
+  <text x="496" y="168" class="small">hello + features.mcp</text>
+  <path d="M350 150 H470" class="arrow"/>
+  <rect x="70" y="230" width="280" height="78" class="client"/>
+  <text x="96" y="260" class="text">发送 listen:start</text>
+  <text x="96" y="284" class="small">持续上传 Opus 音频帧</text>
+  <rect x="470" y="230" width="280" height="78" class="platform"/>
+  <text x="496" y="260" class="text">流式 ASR + LLM + TTS</text>
+  <text x="496" y="284" class="small">返回 stt / llm / tts / audio</text>
+  <path d="M210 185 V230" class="arrow"/>
+  <path d="M350 269 H470" class="arrow"/>
+  <rect x="900" y="210" width="270" height="98" class="fpi"/>
+  <text x="926" y="242" class="text">MCP tools/list / tools/call</text>
+  <text x="926" y="268" class="small">内置工具 + 动态设备控制工具</text>
+  <text x="926" y="292" class="small">DynamicMcp 转发到软件服务执行</text>
+  <path d="M750 269 H900" class="dash"/>
+  <path d="M900 294 H750" class="dash"/>
+  <rect x="70" y="360" width="280" height="78" class="client"/>
+  <text x="96" y="390" class="text">收到 tts:start/audio</text>
+  <text x="96" y="414" class="small">切换 SPEAKING 并播放语音</text>
+  <rect x="470" y="360" width="280" height="78" class="platform"/>
+  <text x="496" y="390" class="text">返回播报结果</text>
+  <text x="496" y="414" class="small">可来自普通对话或工具执行结果</text>
+  <path d="M610 308 V360" class="arrow"/>
+  <path d="M470 399 H350" class="arrow"/>
+  <rect x="70" y="505" width="280" height="92" class="branch"/>
+  <text x="96" y="536" class="text">tts:stop</text>
+  <text x="96" y="562" class="small">未启用智能音箱：按原模式</text>
+  <text x="96" y="586" class="small">keep_listening 决定回聆听或空闲</text>
+  <rect x="470" y="505" width="280" height="92" class="branch"/>
+  <text x="496" y="536" class="text">启用智能音箱</text>
+  <text x="496" y="562" class="small">整段 TTS 交给第二模型判断</text>
+  <text x="496" y="586" class="small">语义缺失则重新 start listening</text>
+  <rect x="900" y="505" width="270" height="92" class="fpi"/>
+  <text x="926" y="536" class="text">第二模型判定</text>
+  <text x="926" y="562" class="small">missing_semantic=true：继续听</text>
+  <text x="926" y="586" class="small">false/超时/缺配置：保持空闲</text>
+  <path d="M210 438 V505" class="arrow"/>
+  <path d="M350 551 H470" class="arrow"/>
+  <path d="M750 551 H900" class="dash"/>
+  <path d="M900 584 C760 668,360 668,210 597" class="dash"/>
+  <path d="M210 597 C170 640,135 640,105 597" class="arrow"/>
+</svg>

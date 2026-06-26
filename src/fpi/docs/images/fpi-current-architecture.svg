@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="720" viewBox="0 0 1260 720">
+  <defs>
+    <style>
+      .title{font:700 26px "Microsoft YaHei",Arial,sans-serif;fill:#172033}
+      .subtitle{font:15px "Microsoft YaHei",Arial,sans-serif;fill:#475569}
+      .group{fill:#f8fafc;stroke:#cbd5e1;stroke-width:1.5;rx:14}
+      .main{fill:#eef6ff;stroke:#2563eb;stroke-width:1.8;rx:8}
+      .plugin{fill:#f5f3ff;stroke:#7c3aed;stroke-width:1.8;rx:8}
+      .fpi{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.8;rx:8}
+      .external{fill:#fff7ed;stroke:#ea580c;stroke-width:1.8;rx:8}
+      .text{font:15px "Microsoft YaHei",Arial,sans-serif;fill:#172033}
+      .small{font:13px "Microsoft YaHei",Arial,sans-serif;fill:#475569}
+      .arrow{stroke:#334155;stroke-width:1.7;fill:none;marker-end:url(#arrow)}
+      .dash{stroke:#334155;stroke-width:1.7;fill:none;stroke-dasharray:6 5;marker-end:url(#arrow)}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect width="1260" height="720" fill="#ffffff"/>
+  <text x="40" y="46" class="title">FPI 定制在当前主版本架构中的接入位置</text>
+  <text x="40" y="74" class="subtitle">主版本负责生命周期、协议、音频和插件框架；FPI 只注入动态 MCP 与智能音箱两项能力。</text>
+
+  <rect x="40" y="110" width="350" height="520" class="group"/>
+  <text x="70" y="145" class="text">主版本核心</text>
+  <rect x="70" y="175" width="280" height="68" class="main"/>
+  <text x="95" y="203" class="text">main.py / qasync</text>
+  <text x="95" y="226" class="small">GUI/CLI 启动与事件循环</text>
+  <rect x="70" y="275" width="280" height="68" class="main"/>
+  <text x="95" y="303" class="text">ServiceContainer</text>
+  <text x="95" y="326" class="small">配置、状态、协议、任务、资源池</text>
+  <rect x="70" y="375" width="280" height="68" class="main"/>
+  <text x="95" y="403" class="text">ProtocolManager</text>
+  <text x="95" y="426" class="small">WebSocket/MQTT 会话与音频通道</text>
+  <rect x="70" y="475" width="280" height="68" class="main"/>
+  <text x="95" y="503" class="text">Audio / WakeWord / UI</text>
+  <text x="95" y="526" class="small">按 main 当前实现运行</text>
+
+  <rect x="460" y="110" width="330" height="520" class="group"/>
+  <text x="490" y="145" class="text">插件与 MCP 接入点</text>
+  <rect x="490" y="175" width="250" height="68" class="plugin"/>
+  <text x="515" y="203" class="text">PluginManager</text>
+  <text x="515" y="226" class="small">拓扑 setup/start/cleanup</text>
+  <rect x="490" y="275" width="250" height="68" class="plugin"/>
+  <text x="515" y="303" class="text">McpPlugin</text>
+  <text x="515" y="326" class="small">注册内置工具，接入动态刷新</text>
+  <rect x="490" y="375" width="250" height="68" class="plugin"/>
+  <text x="515" y="403" class="text">McpServer</text>
+  <text x="515" y="426" class="small">tools/list 与 tools/call</text>
+  <rect x="490" y="475" width="250" height="68" class="plugin"/>
+  <text x="515" y="503" class="text">SettingsModel + QML</text>
+  <text x="515" y="526" class="small">FPI 配置页薄接入</text>
+
+  <rect x="860" y="110" width="360" height="520" class="group"/>
+  <text x="890" y="145" class="text">src/fpi 独立能力</text>
+  <rect x="890" y="175" width="290" height="68" class="fpi"/>
+  <text x="915" y="203" class="text">DynamicMcpRefreshCoordinator</text>
+  <text x="915" y="226" class="small">初始加载、定时刷新、空闲重连</text>
+  <rect x="890" y="275" width="290" height="68" class="fpi"/>
+  <text x="915" y="303" class="text">dynamicmcp.Client / Manager</text>
+  <text x="915" y="326" class="small">方法发现、工具构建、调用转发</text>
+  <rect x="890" y="375" width="290" height="68" class="fpi"/>
+  <text x="915" y="403" class="text">SmartSpeakerController</text>
+  <text x="915" y="426" class="small">TTS 文本收集与第二模型判定</text>
+  <rect x="890" y="475" width="290" height="68" class="external"/>
+  <text x="915" y="503" class="text">外部软件服务 / 第二模型</text>
+  <text x="915" y="526" class="small">设备控制接口与续聊判断接口</text>
+
+  <path d="M210 243 V275" class="arrow"/>
+  <path d="M210 343 V375" class="arrow"/>
+  <path d="M210 443 V475" class="arrow"/>
+  <path d="M350 309 H490" class="arrow"/>
+  <path d="M740 309 H890" class="arrow"/>
+  <path d="M740 409 H890" class="dash"/>
+  <path d="M740 509 H890" class="dash"/>
+  <path d="M1035 243 V275" class="arrow"/>
+  <path d="M1035 343 V375" class="arrow"/>
+  <path d="M1035 443 V475" class="arrow"/>
+
+  <rect x="70" y="585" width="1110" height="64" fill="#fff7ed" stroke="#fdba74" rx="10"/>
+  <text x="96" y="612" class="text">变基原则</text>
+  <text x="190" y="612" class="small">主版本文件只保留薄接入点；冲突时先接受 main 新架构，再把右侧 FPI 模块重新挂接。</text>
+  <text x="190" y="636" class="small">不要把旧版 Application/PyQt5/Vosk/IoT Manager 等历史结构重新带回当前分支。</text>
+</svg>

@@ -14,6 +14,26 @@ from PySide6.QtCore import Property, Signal, Slot
 
 from src.audio_processing.keyword_converters import convert_wake_word
 from src.logging import get_logger
+from src.fpi.settings_support import (
+    DYNAMIC_MCP_AUTO_REFRESH_ENABLED_PATH,
+    DYNAMIC_MCP_BASE_URL_PATH,
+    DYNAMIC_MCP_FETCH_TIMEOUT_SECONDS_PATH,
+    DYNAMIC_MCP_REFRESH_INTERVAL_MINUTES_PATH,
+    FPI_LOG_LEVEL_PATH,
+    SECOND_MODEL_API_KEY_PATH,
+    SECOND_MODEL_BASE_URL_PATH,
+    SECOND_MODEL_NAME_PATH,
+    SECOND_MODEL_PROTOCOL_PATH,
+    SECOND_MODEL_TIMEOUT_SECONDS_PATH,
+    SMART_SPEAKER_MODE_PATH,
+    base_urls_to_text,
+    generate_role_introduction_sync,
+    get_dynamic_mcp_command_snapshot_json,
+    is_second_model_config_complete,
+    normalize_int_option,
+    test_second_model_config_sync,
+    text_to_base_urls,
+)
 from src.utils.config_manager import ConfigManager
 from src.utils.resource_finder import get_user_data_dir
 
@@ -30,6 +50,8 @@ class SettingsModel(BaseModel):
     devicesChanged = Signal()
     statusMessage = Signal(str)  # 状态消息
     testComplete = Signal(str, bool)  # 测试完成(类型, 成功)
+    secondModelTestFinished = Signal(bool, str)  # 第二模型测试结果
+    roleIntroductionGenerated = Signal(bool, str)  # 角色介绍生成结果
     wakeWordChanged = Signal()  # 唤醒词变更
     configSaved = Signal()  # 配置已保存（用于触发热重载）
 
@@ -331,6 +353,264 @@ class SettingsModel(BaseModel):
     aecEnabled = Property(
         bool, _get_aecEnabled, _set_aecEnabled, notify=settingsChanged
     )
+
+    # FPI 日志级别
+    def _get_fpiLogLevel(self) -> str:
+        return self._get_value(FPI_LOG_LEVEL_PATH, "INFO")
+
+    def _set_fpiLogLevel(self, value: str):
+        self._set_value(FPI_LOG_LEVEL_PATH, value)
+
+    fpiLogLevel = Property(
+        str, _get_fpiLogLevel, _set_fpiLogLevel, notify=settingsChanged
+    )
+
+    # 智能音箱模式
+    def _get_smartSpeakerMode(self) -> bool:
+        return self._get_value(SMART_SPEAKER_MODE_PATH, False)
+
+    def _set_smartSpeakerMode(self, value: bool):
+        self._set_value(SMART_SPEAKER_MODE_PATH, value)
+
+    smartSpeakerMode = Property(
+        bool, _get_smartSpeakerMode, _set_smartSpeakerMode, notify=settingsChanged
+    )
+
+    # DynamicMcp 定时刷新开关
+    def _get_dynamicMcpAutoRefreshEnabled(self) -> bool:
+        return self._get_value(DYNAMIC_MCP_AUTO_REFRESH_ENABLED_PATH, True)
+
+    def _set_dynamicMcpAutoRefreshEnabled(self, value: bool):
+        self._set_value(DYNAMIC_MCP_AUTO_REFRESH_ENABLED_PATH, value)
+
+    dynamicMcpAutoRefreshEnabled = Property(
+        bool,
+        _get_dynamicMcpAutoRefreshEnabled,
+        _set_dynamicMcpAutoRefreshEnabled,
+        notify=settingsChanged,
+    )
+
+    # 联动软件 API 地址，使用多行文本表示配置里的 URL 列表
+    def _get_fpiSoftApiBaseUrls(self) -> str:
+        urls = self._get_value(DYNAMIC_MCP_BASE_URL_PATH, [])
+        return base_urls_to_text(urls)
+
+    def _set_fpiSoftApiBaseUrls(self, value: str):
+        self._set_value(DYNAMIC_MCP_BASE_URL_PATH, text_to_base_urls(value))
+
+    fpiSoftApiBaseUrls = Property(
+        str, _get_fpiSoftApiBaseUrls, _set_fpiSoftApiBaseUrls, notify=settingsChanged
+    )
+
+    # DynamicMcp 定时刷新间隔（分钟）
+    def _get_dynamicMcpRefreshIntervalMinutes(self) -> int:
+        return normalize_int_option(
+            self._get_value(DYNAMIC_MCP_REFRESH_INTERVAL_MINUTES_PATH, 120), 120
+        )
+
+    def _set_dynamicMcpRefreshIntervalMinutes(self, value: int):
+        self._set_value(DYNAMIC_MCP_REFRESH_INTERVAL_MINUTES_PATH, max(1, value))
+
+    dynamicMcpRefreshIntervalMinutes = Property(
+        int,
+        _get_dynamicMcpRefreshIntervalMinutes,
+        _set_dynamicMcpRefreshIntervalMinutes,
+        notify=settingsChanged,
+    )
+
+    # DynamicMcp 方法获取超时
+    def _get_dynamicMcpFetchTimeoutSeconds(self) -> int:
+        return normalize_int_option(
+            self._get_value(DYNAMIC_MCP_FETCH_TIMEOUT_SECONDS_PATH, 2), 2
+        )
+
+    def _set_dynamicMcpFetchTimeoutSeconds(self, value: int):
+        self._set_value(DYNAMIC_MCP_FETCH_TIMEOUT_SECONDS_PATH, max(1, value))
+
+    dynamicMcpFetchTimeoutSeconds = Property(
+        int,
+        _get_dynamicMcpFetchTimeoutSeconds,
+        _set_dynamicMcpFetchTimeoutSeconds,
+        notify=settingsChanged,
+    )
+
+    @Slot(result=str)
+    def getDynamicMcpCommandSnapshot(self) -> str:
+        """返回动态 MCP 各客户端最近一次命令列表快照，供 FPI 设置页查看。"""
+        return get_dynamic_mcp_command_snapshot_json(logger)
+
+    # 第二模型接口协议
+    def _get_secondModelProtocol(self) -> str:
+        return self._get_value(SECOND_MODEL_PROTOCOL_PATH, "openai_chat")
+
+    def _set_secondModelProtocol(self, value: str):
+        self._set_value(SECOND_MODEL_PROTOCOL_PATH, value)
+
+    secondModelProtocol = Property(
+        str, _get_secondModelProtocol, _set_secondModelProtocol, notify=settingsChanged
+    )
+
+    # 第二模型接口地址
+    def _get_secondModelBaseUrl(self) -> str:
+        return self._get_value(SECOND_MODEL_BASE_URL_PATH, "")
+
+    def _set_secondModelBaseUrl(self, value: str):
+        self._set_value(SECOND_MODEL_BASE_URL_PATH, value)
+
+    secondModelBaseUrl = Property(
+        str, _get_secondModelBaseUrl, _set_secondModelBaseUrl, notify=settingsChanged
+    )
+
+    # 第二模型 API Key
+    def _get_secondModelApiKey(self) -> str:
+        return self._get_value(SECOND_MODEL_API_KEY_PATH, "")
+
+    def _set_secondModelApiKey(self, value: str):
+        self._set_value(SECOND_MODEL_API_KEY_PATH, value)
+
+    secondModelApiKey = Property(
+        str, _get_secondModelApiKey, _set_secondModelApiKey, notify=settingsChanged
+    )
+
+    # 第二模型名称
+    def _get_secondModelName(self) -> str:
+        return self._get_value(SECOND_MODEL_NAME_PATH, "")
+
+    def _set_secondModelName(self, value: str):
+        self._set_value(SECOND_MODEL_NAME_PATH, value)
+
+    secondModelName = Property(
+        str, _get_secondModelName, _set_secondModelName, notify=settingsChanged
+    )
+
+    # 第二模型判定超时时间
+    def _get_secondModelTimeoutSeconds(self) -> int:
+        return normalize_int_option(
+            self._get_value(SECOND_MODEL_TIMEOUT_SECONDS_PATH, 2), 2
+        )
+
+    def _set_secondModelTimeoutSeconds(self, value: int):
+        self._set_value(SECOND_MODEL_TIMEOUT_SECONDS_PATH, max(1, value))
+
+    secondModelTimeoutSeconds = Property(
+        int,
+        _get_secondModelTimeoutSeconds,
+        _set_secondModelTimeoutSeconds,
+        notify=settingsChanged,
+    )
+
+    def _is_second_model_config_complete(self) -> bool:
+        """检查第二模型必填配置是否完整。"""
+        return is_second_model_config_complete(
+            self._get_secondModelProtocol(),
+            self._get_secondModelBaseUrl(),
+            self._get_secondModelApiKey(),
+            self._get_secondModelName(),
+        )
+
+    def _get_secondModelConfigured(self) -> bool:
+        return self._is_second_model_config_complete()
+
+    secondModelConfigured = Property(
+        bool, _get_secondModelConfigured, notify=settingsChanged
+    )
+
+    @Slot()
+    def testSecondModel(self):
+        """测试第二模型配置。"""
+        protocol = self._get_secondModelProtocol()
+        base_url = self._get_secondModelBaseUrl()
+        api_key = self._get_secondModelApiKey()
+        model_name = self._get_secondModelName()
+        timeout_seconds = self._get_secondModelTimeoutSeconds()
+
+        if not self._is_second_model_config_complete():
+            message = "第二模型配置不完整"
+            self.statusMessage.emit("[失败] " + message)
+            self.secondModelTestFinished.emit(False, message)
+            return
+
+        self.statusMessage.emit("正在测试第二模型...")
+        thread = threading.Thread(
+            target=self._do_test_second_model,
+            args=(protocol, base_url, api_key, model_name, timeout_seconds),
+        )
+        thread.daemon = True
+        thread.start()
+
+    def _do_test_second_model(
+        self,
+        protocol: str,
+        base_url: str,
+        api_key: str,
+        model_name: str,
+        timeout_seconds: int,
+    ):
+        """后台执行第二模型测试。"""
+        try:
+            ok, message = test_second_model_config_sync(
+                protocol, base_url, api_key, model_name, timeout_seconds
+            )
+            self.statusMessage.emit(("[成功] " if ok else "[失败] ") + message)
+            self.secondModelTestFinished.emit(ok, message)
+        except Exception as e:
+            logger.error(f"第二模型测试失败: {e}", exc_info=True)
+            message = str(e)
+            self.statusMessage.emit(f"[错误] {message}")
+            self.secondModelTestFinished.emit(False, message)
+
+    @Slot(str)
+    def generateRoleIntroduction(self, background: str):
+        """使用第二模型生成可复制到小智后台的角色介绍。"""
+        protocol = self._get_secondModelProtocol()
+        base_url = self._get_secondModelBaseUrl()
+        api_key = self._get_secondModelApiKey()
+        model_name = self._get_secondModelName()
+        timeout_seconds = max(self._get_secondModelTimeoutSeconds(), 10)
+
+        if not self._is_second_model_config_complete():
+            message = "第二模型配置不完整"
+            self.statusMessage.emit("[失败] " + message)
+            self.roleIntroductionGenerated.emit(False, message)
+            return
+
+        self.statusMessage.emit("正在生成角色介绍...")
+        thread = threading.Thread(
+            target=self._do_generate_role_introduction,
+            args=(background, protocol, base_url, api_key, model_name, timeout_seconds),
+        )
+        thread.daemon = True
+        thread.start()
+
+    def _do_generate_role_introduction(
+        self,
+        background: str,
+        protocol: str,
+        base_url: str,
+        api_key: str,
+        model_name: str,
+        timeout_seconds: int,
+    ):
+        """后台调用第二模型生成角色介绍。"""
+        try:
+            ok, message = generate_role_introduction_sync(
+                background,
+                protocol,
+                base_url,
+                api_key,
+                model_name,
+                timeout_seconds,
+            )
+            if ok:
+                self.statusMessage.emit("[成功] 角色介绍已生成")
+            else:
+                self.statusMessage.emit("[失败] " + message)
+            self.roleIntroductionGenerated.emit(ok, message)
+        except Exception as e:
+            logger.error(f"生成角色介绍失败: {e}", exc_info=True)
+            message = str(e)
+            self.statusMessage.emit(f"[错误] {message}")
+            self.roleIntroductionGenerated.emit(False, message)
 
     # ========== 唤醒词设置 ==========
 

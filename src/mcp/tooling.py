@@ -37,6 +37,7 @@ class Property:
     default_value: Optional[Any] = None
     min_value: Optional[int] = None
     max_value: Optional[int] = None
+    description: Optional[str] = None
 
     @property
     def has_default_value(self) -> bool:
@@ -75,6 +76,9 @@ class Property:
                 result["minimum"] = self.min_value
             if self.max_value is not None:
                 result["maximum"] = self.max_value
+
+        if self.description:
+            result["description"] = self.description
 
         return result
 

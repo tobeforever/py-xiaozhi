@@ -45,3 +45,12 @@ py-xiaozhi/
 
 # 项目分析报告（本地查看）
 reports/
+
+# 大模型调用记录
+/.specstory
+
+# cursor
+/.cursorindexingignore
+
+# 打包过程文件
+/.unifypy_rollback

@@ -1,0 +1,160 @@
+{
+  "projectId": "xiaozhi-ai-assistant",
+  "projectName": "小智AI语音助手",
+  "publisher": "FPI",
+  "publisherName": "聚光科技",
+  "softwareVersion": "1.0.0",
+  "baseDirectory": "..\\..\\..\\dist\\小智AI语音助手",
+  "outputDirectory": "..\\..\\installer",
+  "outputNameSuffixPattern": "_{time:yyyyMMddHH}",
+  "app": {
+    "mainExe": "小智AI语音助手.exe",
+    "additionalExeNames": [],
+    "defaultInstallDir": "D:\\小智AI语音助手"
+  },
+  "installRules": {
+    "disableDirPage": false,
+    "createUninstaller": true,
+    "addInstallDirToUserPath": true
+  },
+  "schemes": [
+    {
+      "schemeId": "full",
+      "schemeName": "完整安装包",
+      "packageType": "Full",
+      "outputNamePrefix": "小智AI语音助手完整安装包",
+      "sourceGroups": [
+        {
+          "groupId": "app-files",
+          "groupName": "应用程序文件",
+          "enabled": true,
+          "sourceRules": [
+            {
+              "source": ".",
+              "excludes": [
+                "*.pdb",
+                "*.ilk",
+                "*.exp",
+                "*.lib",
+                "*.dmp",
+                "*.log",
+                "*.tmp",
+                "*.bak",
+                "*.pyc",
+                "*.pyo",
+                ".pytest_cache",
+                ".pytest_cache\\*",
+                "__pycache__",
+                "__pycache__\\*",
+                "build-cache",
+                "build-cache\\*",
+                "src\\fpi\\docs",
+                "src\\fpi\\docs\\*",
+                "src\\fpi\\package",
+                "src\\fpi\\package\\*",
+                "PySide6\\Qt6WebEngine*.dll",
+                "PySide6\\Qt6Pdf*.dll",
+                "PySide6\\Qt6Charts*.dll",
+                "PySide6\\Qt6DataVisualization*.dll",
+                "PySide6\\Qt6Graphs*.dll",
+                "PySide6\\Qt63D*.dll",
+                "PySide6\\Qt6Quick3D*.dll",
+                "PySide6\\Qt6Multimedia*.dll",
+                "PySide6\\Qt6SpatialAudio*.dll",
+                "PySide6\\Qt6Location*.dll",
+                "PySide6\\Qt6Positioning*.dll",
+                "PySide6\\Qt6RemoteObjects*.dll",
+                "PySide6\\Qt6Scxml*.dll",
+                "PySide6\\Qt6Sensors*.dll",
+                "PySide6\\Qt6TextToSpeech*.dll",
+                "PySide6\\Qt6WebChannel*.dll",
+                "PySide6\\Qt6WebSockets*.dll",
+                "PySide6\\Qt6WebView*.dll",
+                "PySide6\\qml\\Qt3D",
+                "PySide6\\qml\\Qt3D\\*",
+                "PySide6\\qml\\QtCharts",
+                "PySide6\\qml\\QtCharts\\*",
+                "PySide6\\qml\\QtDataVisualization",
+                "PySide6\\qml\\QtDataVisualization\\*",
+                "PySide6\\qml\\QtGraphs",
+                "PySide6\\qml\\QtGraphs\\*",
+                "PySide6\\qml\\QtLocation",
+                "PySide6\\qml\\QtLocation\\*",
+                "PySide6\\qml\\QtMultimedia",
+                "PySide6\\qml\\QtMultimedia\\*",
+                "PySide6\\qml\\QtPositioning",
+                "PySide6\\qml\\QtPositioning\\*",
+                "PySide6\\qml\\QtQuick3D",
+                "PySide6\\qml\\QtQuick3D\\*",
+                "PySide6\\qml\\QtRemoteObjects",
+                "PySide6\\qml\\QtRemoteObjects\\*",
+                "PySide6\\qml\\QtScxml",
+                "PySide6\\qml\\QtScxml\\*",
+                "PySide6\\qml\\QtSensors",
+                "PySide6\\qml\\QtSensors\\*",
+                "PySide6\\qml\\QtTest",
+                "PySide6\\qml\\QtTest\\*",
+                "PySide6\\qml\\QtTextToSpeech",
+                "PySide6\\qml\\QtTextToSpeech\\*",
+                "PySide6\\qml\\QtWebChannel",
+                "PySide6\\qml\\QtWebChannel\\*",
+                "PySide6\\qml\\QtWebEngine",
+                "PySide6\\qml\\QtWebEngine\\*",
+                "PySide6\\qml\\QtWebSockets",
+                "PySide6\\qml\\QtWebSockets\\*",
+                "PySide6\\qml\\QtWebView",
+                "PySide6\\qml\\QtWebView\\*"
+              ],
+              "recursive": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "schemeId": "code-update",
+      "schemeName": "精简安装包",
+      "packageType": "Update",
+      "outputNamePrefix": "小智AI语音助手精简安装包",
+      "sourceGroups": [
+        {
+          "groupId": "entry-files",
+          "groupName": "入口程序",
+          "enabled": true,
+          "sourceRules": [
+            {
+              "source": ".\\小智AI语音助手.exe"
+            }
+          ]
+        },
+        {
+          "groupId": "runtime-code-files",
+          "groupName": "运行期代码文件",
+          "enabled": true,
+          "sourceRules": [
+            {
+              "source": ".\\src",
+              "target": "{app}\\src",
+              "excludes": [
+                "*.pyc",
+                "*.pyo",
+                ".pytest_cache",
+                ".pytest_cache\\*",
+                "__pycache__",
+                "__pycache__\\*",
+                "fpi\\docs",
+                "fpi\\docs\\*",
+                "fpi\\package",
+                "fpi\\package\\*"
+              ],
+              "recursive": true
+            }
+          ]
+        }
+      ],
+      "installRules": {
+        "requireExistingFullInstall": true
+      }
+    }
+  ]
+}

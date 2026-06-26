@@ -60,6 +60,41 @@ class McpServer:
         logger.info(f"Add tool: {tool.name}")
         self.tools.append(tool)
 
+    def remove_tools_by_names(self, names: list[str]) -> None:
+        """
+        按名称移除工具。
+        """
+        if not names:
+            return
+
+        name_set = set(names)
+        before_count = len(self.tools)
+        self.tools = [tool for tool in self.tools if tool.name not in name_set]
+        removed_count = before_count - len(self.tools)
+        logger.info(f"Remove dynamic tools: {removed_count}")
+
+    def replace_dynamic_tools(
+        self,
+        old_names: list[str],
+        tool_tuples: list[tuple[str, str, PropertyList, Callable]],
+    ) -> list[str]:
+        """
+        替换动态MCP工具。
+        """
+        self.remove_tools_by_names(old_names)
+
+        registered_names = []
+        for tool_tuple in tool_tuples:
+            tool_name = tool_tuple[0]
+            if any(tool.name == tool_name for tool in self.tools):
+                logger.warning(f"Dynamic tool {tool_name} conflicts with existing tool")
+                continue
+
+            self.add_tool(tool_tuple)
+            registered_names.append(tool_name)
+
+        return registered_names
+
     def add_common_tools(self):
         """
         添加通用工具.
